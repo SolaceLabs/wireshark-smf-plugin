@@ -1831,7 +1831,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
     /* Otherwise, parse the params as regular TrMsg (i.e. continue as before) */
     if ((encap_protocol == SMF_TRMSG) && acflag_set) {
         dissect_smf_params(tvb, pinfo, param_offset, payload_offset, smf_tree, &param_info);
-        next_tvb = tvb_new_subset_length_caplen(tvb, payload_offset, -1, param_info.attachment_length);
+        next_tvb = tvb_new_subset_length(tvb, payload_offset, param_info.attachment_length);
         call_dissector_with_data(assuredctrl_handle, next_tvb, pinfo, tree, encap_name_buf);
     }
     else {
@@ -1842,7 +1842,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
         smf_analysis(tvb, pinfo, smf_tree);
 
         /* Add payload components */
-        next_tvb = tvb_new_subset_length_caplen(tvb, payload_offset, -1, msg_len - payload_offset);
+        next_tvb = tvb_new_subset_length(tvb, payload_offset, msg_len - payload_offset);
 
         switch (encap_protocol)
         {
@@ -1855,13 +1855,13 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
 
             /* XML metadata */
             if (param_info.metadata_length > 0) {
-                next_tvb = tvb_new_subset_length_caplen(tvb, payload_offset + param_info.metadata_start, -1, param_info.metadata_length);
+                next_tvb = tvb_new_subset_length(tvb, payload_offset + param_info.metadata_start, param_info.metadata_length);
                 call_dissector_no_protocol_change(xml_handle, next_tvb, pinfo, tree);
             }
 
             /* XML payload */
             if (param_info.xml_payload_length > 0) {
-                next_tvb = tvb_new_subset_length_caplen(tvb, payload_offset + param_info.xml_payload_start, -1, param_info.xml_payload_length);
+                next_tvb = tvb_new_subset_length(tvb, payload_offset + param_info.xml_payload_start, param_info.xml_payload_length);
                 call_dissector_no_protocol_change(xml_handle, next_tvb, pinfo, tree);
             }
 
@@ -1917,9 +1917,8 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
                 if (attach_item == NULL)
                 {
                     // Try the subdirector first...
-                    next_tvb = tvb_new_subset_length_caplen(tvb,
+                    next_tvb = tvb_new_subset_length(tvb,
                         payload_offset + param_info.binary_payload_start,
-                        -1,
                         param_info.binary_payload_length);
 
                     const smf_subdissection_uat_entry_t* subdissector = get_subdissector_from_uat(topic_name);
@@ -1965,9 +1964,8 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
                     case _smf_attachment_type_openmama_payload:
                     {
                         /* openMAMA payload */
-                        next_tvb = tvb_new_subset_length_caplen(tvb,
+                        next_tvb = tvb_new_subset_length(tvb,
                             payload_offset + param_info.binary_payload_start,
-                            -1,
                             param_info.binary_payload_length);
                         call_dissector(mama_payload_handle, next_tvb, pinfo, tree);
                         break;
@@ -1990,9 +1988,8 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
                 int remaining_len = tvb_reported_length_remaining(tvb, metadata_start);
                 // Check to see still have data to dissect
                 if (remaining_len >= param_info.binary_metadata_length) {
-                    next_tvb = tvb_new_subset_length_caplen(tvb,
+                    next_tvb = tvb_new_subset_length(tvb,
                         metadata_start,
-                        -1,
                         param_info.binary_metadata_length);
                     call_dissector(bm_handle, next_tvb, pinfo, smf_tree);
                 }
@@ -3028,10 +3025,7 @@ static int dissect_and_reassemble_smf_over_tls(tvbuff_t* tvb, packet_info* pinfo
                     offset = tvb_captured_length(tvb);
                     col_append_fstr(pinfo->cinfo, COL_INFO, "[Partial SMF]");
                 }
-                next_tvb = tvb_new_subset_length_caplen(tvb,
-                    offset,
-                    -1,
-                    tvb_captured_length(tvb) - offset);
+                next_tvb = tvb_new_subset_length(tvb, offset, tvb_captured_length(tvb) - offset);
             }
         } while (parsed > 0 && tvb_captured_length(next_tvb) > 6);
     }
@@ -3261,10 +3255,7 @@ static int dissect_smf_bd(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, v
             else
             {
                 offset += parsed;
-                next_tvb = tvb_new_subset_length_caplen(tvb,
-                    offset,
-                    -1,
-                    tvb_captured_length(tvb) - offset);
+                next_tvb = tvb_new_subset_length(tvb, offset, tvb_captured_length(tvb) - offset);
             }
         } while(parsed > 0 && tvb_captured_length(next_tvb) > 6);
     }

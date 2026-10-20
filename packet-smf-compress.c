@@ -210,7 +210,7 @@ static int dissect_smf_compressed(tvbuff_t *tvb, packet_info *pinfo, proto_tree 
         guchar out_str[MAX_DECOMPRESS_LEN];
         outl = MAX_DECOMPRESS_LEN;
         decompress_record(currentStream_p,
-                            (const guchar *)tvb_get_ptr(tvb, 0, -1),
+                            (const guchar *)tvb_get_ptr(tvb, 0, tvb_captured_length(tvb)),
                             tvb_captured_length_remaining(tvb, 0),
                             out_str,
                             &outl,
