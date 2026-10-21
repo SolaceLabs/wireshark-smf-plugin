@@ -2878,7 +2878,7 @@ void proto_register_smf(void)
         sizeof(smf_subdissection_uat_entry_t),
         "smf_subdissection",
         true,
-        &smf_subdissection_uat_entries,
+        (void *)&smf_subdissection_uat_entries,
         &num_smf_subdissection_uat_entries,
         UAT_AFFECTS_DISSECTION,
         NULL,
