@@ -23,9 +23,6 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-# include "config.h"
-
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -33,7 +30,6 @@
 #include <epan/prefs.h>
 
 #include "perftool-decoder.h"
-
 
 void
 add_tooldata_block(proto_tree *bm_tree, int headerFieldIndex, tvbuff_t *tvb, int start_offset, int* length)

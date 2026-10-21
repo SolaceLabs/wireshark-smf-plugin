@@ -23,9 +23,6 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-#include "config.h"
-
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -37,6 +34,7 @@
 #include <wsutil/sign_ext.h>
 
 #include "packet-smf.h"
+
 /* SDT Types */
 #define SDT_NULL        0x00
 #define SDT_BOOLEAN     0x01

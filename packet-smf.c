@@ -26,12 +26,9 @@
 // NOTE:  See the README.developer file for instructions on modifying the
 // dissector code.
 
-#include "config.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
 
 #include <epan/packet.h>
 #include <epan/tvbuff.h>
@@ -56,12 +53,6 @@
 #include <epan/uat.h>
 #include <stdbool.h>
 #include <epan/uat-int.h>
-//#include <epan/uat_load.l>
-
-/*
-IF PROTO exposes code to other dissectors, then it must be exported
- in a header file. If not, a header file is not needed at all. */
-/* #include "packet-smf.h" */
 
 /* Forward declaration we need below */
 void proto_reg_handoff_smf(void);

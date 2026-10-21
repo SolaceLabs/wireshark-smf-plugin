@@ -23,24 +23,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-#include "config.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <time.h>
 
 #include <epan/packet.h>
 #include <epan/prefs.h>
-
 #include <epan/wmem_scopes.h>
 
-#include "packet-smf.h"
 #include "smf-analysis.h"
-
-/* IF PROTO exposes code to other dissectors, then it must be exported
-   in a header file. If not, a header file is not needed at all. */
-/* #include "packet-assuredctrl.h" */
 
 /* Forward declaration we need below */
 void proto_reg_handoff_assuredctrl(void);

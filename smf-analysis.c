@@ -23,16 +23,6 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-// NOTE:  See the README.developer file for instructions on modifying the
-// dissector code.
-
-#include "config.h"
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <math.h>
-
 #include <epan/packet.h>
 #include <epan/tvbuff.h>
 #include <epan/proto_data.h>
@@ -48,9 +38,7 @@
 #include <wsutil/pint.h>
 #include <inttypes.h>
 
-#include "packet-smf.h"
 #include "smf-analysis.h"
-#include "sdt-decoder.h"
 #include <epan/column-info.h>
 
 int hf_smf_analysis = -1;
