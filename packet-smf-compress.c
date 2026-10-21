@@ -81,7 +81,7 @@ typedef struct {
 static voidpf stream_alloc(void * opaque, uInt num, uInt size)
 {
     (void)opaque; // avoid compiler warning
-    return wmem_alloc0(wmem_file_scope(), num*size);
+    return wmem_alloc0(wmem_file_scope(), (size_t)num * size);
 }
 
 static void stream_free(void * opaque, voidpf stream_address)
