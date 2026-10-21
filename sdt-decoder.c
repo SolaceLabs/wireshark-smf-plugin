@@ -72,7 +72,6 @@ static const char *str_mapnone = "";
 static char *strtopic = "Topic";
 static char *strqueue = "Queue";
 
-static dissector_handle_t xml_handle;
 static dissector_handle_t smrp_handle;
 
 int ett_trace_span_message_creation_context = -1;
@@ -428,6 +427,5 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
 
 void sdt_decoder_init(void)
 {
-    xml_handle = find_dissector("xml");
     smrp_handle = find_dissector("solace.smrp");
 }
