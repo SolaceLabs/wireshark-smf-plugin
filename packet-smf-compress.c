@@ -104,7 +104,7 @@ static void init_stream(smf_compressed_stream_t *compressed_stream_p)
     // The dictionary helps with patial packet captures when the capture does not start from the beginning
     char *dictionary = (char *)malloc(32767);
     memset(dictionary, dictionary_init, 32767);
-    z_rc = inflateSetDictionary(stream_p, dictionary, 32767);
+    z_rc = inflateSetDictionary(stream_p, (const Bytef *)dictionary, 32767);
     if (z_rc != Z_OK) {
         g_print("inflateSetDictionary error: %d\n", z_rc);
     }

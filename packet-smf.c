@@ -866,7 +866,7 @@ static void smf_proto_add_base64_string(proto_tree *tree, packet_info *pinfo, in
 {
     char* str;
 
-    str = tvb_get_string_enc(NULL, tvb, offset, size, ENC_ASCII);
+    str = (char *)tvb_get_string_enc(NULL, tvb, offset, size, ENC_ASCII);
     if (size > 1) {
         if (strlen(str) > 1) {
             gsize len = size; // This is for type conversion, g_base64_decode_inplace wants gsize for len
@@ -904,7 +904,7 @@ static void smf_proto_add_response_item(proto_tree *tree, packet_info *pinfo, tv
 
     /* Get the response code and string */
     code = tvb_get_ntohl(tvb, offset);
-    str = tvb_get_string_enc(NULL, tvb, offset + 4, size - 4, ENC_ASCII);
+    str = (char *)tvb_get_string_enc(NULL, tvb, offset + 4, size - 4, ENC_ASCII);
 
     /* Format it like "200 OK" */
     buffer = (char*)wmem_alloc(pinfo->pool, 300);
@@ -1326,7 +1326,7 @@ static void add_smf_param(tvbuff_t * tvb, packet_info* pinfo, proto_tree * tree,
             proto_item_set_hidden(item);
             break;
         case STANDARD_PARAM_TOPIC_NAME:
-            topic_name = tvb_get_string_enc(NULL, tvb, offset, size, ENC_ASCII);
+            topic_name = (char *)tvb_get_string_enc(NULL, tvb, offset, size, ENC_ASCII);
             proto_tree_add_item(tree, hf_smf_topic_name_param, tvb, offset,
                 size, false);
             break;

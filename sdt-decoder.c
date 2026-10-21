@@ -136,7 +136,7 @@ static void get_destination_string(tvbuff_t *tvb, int offset, int length, char *
     char *strdest_type;
 
     dest_type = tvb_get_uint8(tvb, offset);
-    dest_name = tvb_get_string_enc(NULL, tvb, offset+1, length-1, ENC_ASCII);
+    dest_name = (char *)tvb_get_string_enc(NULL, tvb, offset+1, length-1, ENC_ASCII);
 
     switch(dest_type) {
         case 0:
@@ -355,7 +355,7 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
                     proto_tree_add_string(bm_tree, headerFieldIndex, tvb, pos, payloadlen, buffer);
                     break;
                 case SDT_STRING:
-                    string_payload = tvb_get_string_enc(NULL, tvb, pos, payloadlen, ENC_ASCII);
+                    string_payload = (char *)tvb_get_string_enc(NULL, tvb, pos, payloadlen, ENC_ASCII);
                     g_snprintf(buffer, 300, "%s%s%s \"%s\" Length=%d, Payload=%d", pad_buf, in_map_str, tagtype_name, string_payload, itemlen, payloadlen);
                     /* We highlight from 'pos' (beginning of payload) to end of payload */
                     proto_tree_add_string(bm_tree, headerFieldIndex, tvb, pos, payloadlen, buffer);
