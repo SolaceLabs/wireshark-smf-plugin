@@ -1794,7 +1794,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
     proto_tree_add_item(smf_tree, hf_smf_priority, tvb, 2, 1, false);
 
     param_offset = MIN_SMF_HEADER_LEN;
-    if (tvb_captured_length_remaining(tvb, 0) < param_offset) {
+    if ((int)tvb_captured_length_remaining(tvb, 0) < param_offset) {
         return -1;
     }
     /* Determines if the Assured Control (AC) Flag is set or not */
