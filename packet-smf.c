@@ -508,11 +508,11 @@ struct bd_reas_info_t
     int curLength;
 };
 
-typedef enum _smf_attachment_type {
-    _smf_attachment_type_none = 0,
-    _smf_attachment_type_sdt,
-    _smf_attachment_type_openmama_payload,
-} _smf_attachment_type_t;
+typedef enum {
+    smf_attachment_type_none = 0,
+    smf_attachment_type_sdt,
+    smf_attachment_type_openmama_payload,
+} smf_attachment_type_t;
 
 static struct bd_reas_info_t bdReasInfo[MAX_BD_CHANNEL + 1];
 
@@ -1868,7 +1868,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
             /* Binary attachment */
             if (param_info.binary_payload_length > 0)
             {
-                _smf_attachment_type_t attachment_type = _smf_attachment_type_none;
+                smf_attachment_type_t attachment_type = smf_attachment_type_none;
 
                 /* Only check for perf tool if the payload length is long enough for perf tool to exist. In certain cases, usually testing, a payload that is less than four
                  * bytes will be sent. In those cases, the call to ntohl() below causes a malformed packet because there are fewer than four bytes to pull.
@@ -1898,7 +1898,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
                         type == 0x1f    //Decode as SDT if an SDT string is contained
                         )
                         && length == (uint64_t)param_info.binary_payload_length) {
-                        attachment_type = _smf_attachment_type_sdt;
+                        attachment_type = smf_attachment_type_sdt;
                     }
                     else if ((type == 0x31) && (param_info.binary_payload_length > 7)) { /* 0x31 = Solace openMAMA payload*/
                         type = tvb_get_uint8(tvb,
@@ -1908,7 +1908,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
 
 
                         if ((type == 0x2F) && (length + 2 == (uint64_t)param_info.binary_payload_length)) { /* Stream of fields starts with 0x2F */
-                            attachment_type = _smf_attachment_type_openmama_payload;
+                            attachment_type = smf_attachment_type_openmama_payload;
                         }
                     }
                 }
@@ -1940,7 +1940,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
 
                 if (!subdissectorSuccess) {
                     switch (attachment_type) {
-                    case _smf_attachment_type_sdt:
+                    case smf_attachment_type_sdt:
                     {
                         /* Check if attach_item has already been created for perf tool data */
                         if (attach_tree == NULL)
@@ -1961,7 +1961,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
 
                         break;
                     }
-                    case _smf_attachment_type_openmama_payload:
+                    case smf_attachment_type_openmama_payload:
                     {
                         /* openMAMA payload */
                         next_tvb = tvb_new_subset_length(tvb,

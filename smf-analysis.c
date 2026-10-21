@@ -81,7 +81,7 @@ int ett_assuredctrl_analysis = -1;
 // This structure stores infromation about this particular message
 // that cannot be worked out by the message alone.
 // It is safed in the conversation
-typedef struct _smf_analysis_buf_t {
+typedef struct {
     // Collected info
     // It is not nessary to store this info.
     // It is here for convinence instead of parameter passing.
@@ -101,7 +101,7 @@ typedef struct _smf_analysis_buf_t {
 // This structure stores infromation about this particular assuredctrl message
 // The first part are collected paramters.
 // The second part are analysed data.
-typedef struct _smf_analysis_assuredctrl_buf_t {
+typedef struct {
     // Collected info
     int isFlowIdKnown_m;
     uint32_t ad_flow_id_m;
@@ -180,7 +180,7 @@ static smf_analysis_assuredctrl_buf_t* getAssuredCtrlAnalysisProtoData(tvbuff_t*
 // Structure used in parsing the flow conversation
 //*************************************************
 // structure about each message
-typedef struct _smf_ad_msg_t {
+typedef struct {
     uint64_t msg_id_m;
     uint32_t frame_m;
     nstime_t time_m;
@@ -197,7 +197,7 @@ static void putMsgIntoList(wmem_list_t *appAckList_p, smf_ad_msg_t *ad_msg) {
 }
 
 // Transaction Ack list structure
-typedef struct _trans_ack_msg_t {
+typedef struct {
     // Collected info
     uint32_t ad_flow_id_m;
     uint32_t messageCount_m;
@@ -223,7 +223,7 @@ static void putTransIntoList(wmem_list_t *transList_p, trans_ack_msg_t *trans_ac
     wmem_list_append(transList_p, trans_ack_msg);
 }
 
-typedef struct _smf_flow_t {
+typedef struct {
     uint32_t flow_id_m;
     int isFlowTypeKnown_m;
     int flowType_m;
@@ -255,7 +255,7 @@ static void insert_msg(smf_flow_t *flow_p, smf_ad_msg_t *msg) {
     }
 }
 
-typedef struct _smf_stream_t {
+typedef struct {
     // We store all the analysed information here
     wmem_tree_t *flows;
     // If this is an ack, the list of Messages that are transport acknowledged
@@ -280,7 +280,7 @@ static smf_flow_t* find_or_create_smf_flow(smf_stream_t *stream_p, uint32_t flow
     return flow_p;
 }
 
-typedef struct _smf_conv_t {
+typedef struct {
 	/* These two structs are managed based on comparing the source
 	 * and destination addresses and, if they're equal, comparing
 	 * the source and destination ports.

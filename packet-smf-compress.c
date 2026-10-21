@@ -47,13 +47,13 @@ static dissector_handle_t smf_tcp_compressed_handle;
 
 static expert_field ei_decompression_error = EI_INIT;
 
-typedef struct _smf_uncompressed_buf_t {
+typedef struct {
     guchar *buf;
     unsigned int len;
     char *errorMsg;
 } smf_uncompressed_buf_t;
 
-typedef struct _smf_compressed_stream_t {
+typedef struct {
     z_stream stream; // Compression stream
     int desegment_offset; // Lower level desegment offset of the uncompressed buffer
     int desegment_len;    // The next PDU size
@@ -61,7 +61,7 @@ typedef struct _smf_compressed_stream_t {
 } smf_compressed_stream_t;
 
 /* This holds state information for a SMF compressed conversation */
-typedef struct _smf_compressed_conv_t {
+typedef struct {
 	/* These two structs are managed based on comparing the source
 	 * and destination addresses and, if they're equal, comparing
 	 * the source and destination ports.

@@ -19,8 +19,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-#ifndef __PACKET_SMF_H__
-#define __PACKET_SMF_H__
+#ifndef PACKET_SMF_H_
+#define PACKET_SMF_H_
 
 #include "epan/packet_info.h"
 #include "epan/proto.h"
