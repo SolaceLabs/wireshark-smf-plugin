@@ -360,13 +360,13 @@ static const value_string uhnames[] =
 #define CSV_WRITE_LONG_VALUE(condition, eol, fileName, tvb, offset) \
     if (condition) {\
         FILE* output = fopen(fileName, "a+");\
-        fprintf(output, "%d%s", tvb_get_ntohl(tvb, offset), eol? "\n":",");\
+        fprintf(output, "%d%s", tvb_get_ntohl(tvb, offset), (eol)? "\n":",");\
         fclose(output);\
     }
 #define CSV_WRITE_SHORT_VALUE(condition, eol, fileName, tvb, offset) \
     if (condition) {\
         FILE* output = fopen(fileName, "a+");\
-        fprintf(output, "%d%s", tvb_get_ntohs(tvb, offset), eol? "\n":",");\
+        fprintf(output, "%d%s", tvb_get_ntohs(tvb, offset), (eol)? "\n":",");\
         fclose(output);\
     }
 
