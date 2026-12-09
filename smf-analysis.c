@@ -39,7 +39,6 @@
 #include <epan/dissectors/packet-tcp.h>
 #include <epan/conversation.h>
 #include <epan/wmem_scopes.h>
-#include <epan/ipproto.h>
 #include <epan/addr_resolv.h>
 #include <epan/prefs.h>
 #include <epan/strutil.h>
