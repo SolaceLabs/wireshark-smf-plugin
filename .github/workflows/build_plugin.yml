@@ -107,7 +107,7 @@ jobs:
             {
               "name": "macos",
               "pretty-name": "MacOS",
-              "runner": "macos-14",
+              "runner": "macos-15",
               "deps": "brew install glib ninja pkgconf",
               "artifact": "wireshark-smf-macos-arm64.tar.gz"
             }
