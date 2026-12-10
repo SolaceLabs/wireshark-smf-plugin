@@ -30,6 +30,7 @@
 #include <string.h>
 
 #include <epan/packet.h>
+#include <epan/expert.h>
 #include <epan/prefs.h>
 
 #include "packet-smf.h"
@@ -76,7 +77,6 @@ static int hf_smrp_block_update_rfu0 = -1;
 static int hf_smrp_block_update_num_adds_in_update = -1;
 static int hf_smrp_block_update_num_removes_in_update = -1;
 static int hf_smrp_block_update_rfu1 = -1;
-static int hf_smrp_parm_bad_format = -1;
 static int hf_smrp_parm_router_name = -1;
 static int hf_smrp_parm_vpn_name = -1;
 static int hf_smrp_parm_block_info = -1;
@@ -107,6 +107,8 @@ static int hf_smrp_parm_unknown = -1;
 
 /* Initialize the subtree pointers */
 static int ett_smrp = -1;
+
+static expert_field ei_smrp_parm_invalid_length = EI_INIT;
 
 #define SMRP_MSG_HEADER_LEN          36
 #define SMRP_DB_SUMMARY_MSG          0x00
@@ -235,17 +237,19 @@ dissect_block_contents_req(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *sm
 
 /* Disset the parameters */
 static int
-dissect_smrp_parms(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *smrp_tree, int *offset_ptr)
+dissect_smrp_parms(tvbuff_t *tvb, packet_info *pinfo, proto_tree *smrp_tree, int *offset_ptr)
 {
   int offset = *offset_ptr;
   int numParms = -1;
   int parm_len;
   int parm;
+  int parm_start;
 
   while (tvb_captured_length_remaining(tvb, offset) > 0) {
      // Check whether we can extract the tag and length
      if (tvb_captured_length_remaining(tvb, offset) < 2) return numParms;
 
+     parm_start = offset;
      parm = tvb_get_uint8(tvb, offset);
      parm_len = tvb_get_uint8(tvb, offset+1);
      // Check for
@@ -255,7 +259,7 @@ dissect_smrp_parms(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *smrp_tree,
         parm_len -= 6;
 		if (parm_len <= 0) {
 			// invalid length
-			proto_tree_add_item(smrp_tree, hf_smrp_parm_bad_format, tvb, offset, -1, false);
+			proto_tree_add_expert(smrp_tree, pinfo, &ei_smrp_parm_invalid_length, tvb, parm_start, tvb_captured_length_remaining(tvb, parm_start));
 			return numParms;
 		}
         offset += 6;
@@ -266,7 +270,7 @@ dissect_smrp_parms(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *smrp_tree,
 
      // Make sure there is actually enough data
      if (parm_len < 0 || (int)tvb_captured_length_remaining(tvb, offset) < parm_len) {
-         proto_tree_add_item(smrp_tree, hf_smrp_parm_bad_format, tvb, offset, -1, false);
+         proto_tree_add_expert(smrp_tree, pinfo, &ei_smrp_parm_invalid_length, tvb, parm_start, tvb_captured_length_remaining(tvb, parm_start));
          return numParms;
      }
 
@@ -283,7 +287,7 @@ dissect_smrp_parms(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *smrp_tree,
      case SMRP_BLOCK_INFO_PARM:
          // Min size of the Block Info structure is 24 bytes
          if (parm_len < 24) {
-            proto_tree_add_item(smrp_tree, hf_smrp_parm_bad_format, tvb, offset, -1, false);
+            proto_tree_add_expert(smrp_tree, pinfo, &ei_smrp_parm_invalid_length, tvb, parm_start, offset - parm_start + parm_len);
             break;
          }
          proto_tree_add_item(smrp_tree, hf_smrp_parm_block_info, tvb, offset, parm_len, false);
@@ -302,7 +306,7 @@ dissect_smrp_parms(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *smrp_tree,
      case SMRP_SUBS_INFO_PARM:
          // Min size of the Subscription Info structure is 20 bytes
          if (parm_len < 20) {
-            proto_tree_add_item(smrp_tree, hf_smrp_parm_bad_format, tvb, offset, -1, false);
+            proto_tree_add_expert(smrp_tree, pinfo, &ei_smrp_parm_invalid_length, tvb, parm_start, offset - parm_start + parm_len);
             break;
          }
          proto_tree_add_item(smrp_tree, hf_smrp_parm_subs_info, tvb, offset, parm_len, false);
@@ -670,11 +674,6 @@ proto_register_smrp(void)
             FT_BYTES, BASE_NONE, NULL, 0x00,
             "", HFILL }
         },
-        { &hf_smrp_parm_bad_format ,
-            { "Badly Formated Parameter",   "smrp.parm_bad_format",
-            FT_BYTES, BASE_NONE, NULL, 0x00,
-            "", HFILL }
-        },
         { &hf_smrp_parm_router_name ,
             { "Router Name",   "smrp.parm_router_name",
             FT_STRING, BASE_NONE, NULL, 0x00,
@@ -810,6 +809,15 @@ proto_register_smrp(void)
 /* Required function calls to register the header fields and subtrees used */
     proto_register_field_array(proto_smrp, hf, array_length(hf));
     proto_register_subtree_array(ett, array_length(ett));
+
+    static ei_register_info ei[] = {
+        { &ei_smrp_parm_invalid_length,
+            { "smrp.parm.expert.invalid_length", PI_MALFORMED,
+                PI_ERROR, "Invalid parameter length", EXPFILL }
+        },
+    };
+    expert_module_t *expert_smrp = expert_register_protocol(proto_smrp);
+    expert_register_field_array(expert_smrp, ei, array_length(ei));
 
     register_dissector("solace.smrp", dissect_smrp, proto_smrp);
 

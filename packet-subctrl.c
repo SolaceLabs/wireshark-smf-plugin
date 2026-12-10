@@ -30,6 +30,7 @@
 #include <string.h>
 
 #include <epan/packet.h>
+#include <epan/expert.h>
 #include <epan/prefs.h>
 
 /* IF PROTO exposes code to other dissectors, then it must be exported
@@ -74,6 +75,8 @@ static bool gPREF_HEX = false;
 
 /* Initialize the subtree pointers */
 static int ett_subctrl = -1;
+
+static expert_field ei_subctrl_param_invalid_length = EI_INIT;
 
 #define SUBCTRL_UDP_PORT_PARAM 0x1
 #define SUBCTRL_UDP_MCAST_PARAM 0x2
@@ -229,6 +232,7 @@ add_subctrl_param(
 static int
 dissect_subctrl_param(
     tvbuff_t *tvb,
+    packet_info *pinfo,
     int offset,
     proto_tree *tree)
 {
@@ -246,6 +250,12 @@ dissect_subctrl_param(
     param_type = tvb_get_uint8(tvb, offset) & 0x1f;
     param_len  = tvb_get_uint8(tvb, offset+1);
 
+    // The length includes the type and length bytes
+    if (param_len < 2) {
+        proto_tree_add_expert(tree, pinfo, &ei_subctrl_param_invalid_length, tvb, offset, 2);
+        return 0;
+    }
+
     add_subctrl_param(tvb, tree, param_type, offset, param_len);
 
     return param_len;
@@ -254,6 +264,7 @@ dissect_subctrl_param(
 static void
 dissect_subctrl_params(
     tvbuff_t *tvb,
+    packet_info *pinfo,
     int param_offset_start,
     int param_offset_end,
     proto_tree *tree)
@@ -262,7 +273,7 @@ dissect_subctrl_params(
 
     for (offset=param_offset_start; offset<param_offset_end; )
     {
-        int param_len = dissect_subctrl_param(tvb, offset, tree);
+        int param_len = dissect_subctrl_param(tvb, pinfo, offset, tree);
         if (0 == param_len) {
             // A param cannot be 0 length. Something went wrong with the dissection. Just exit
             break;
@@ -389,7 +400,7 @@ dissect_subctrl(
 
         /* Dissect parameters */
         header_len = tvb_get_ntohs(tvb, 1) & 0xfff;
-        dissect_subctrl_params(tvb, 3, 4*header_len, subctrl_tree);
+        dissect_subctrl_params(tvb, pinfo, 3, 4*header_len, subctrl_tree);
 
         /* And that's it! */
 	//}
@@ -558,6 +569,15 @@ proto_register_subctrl(void)
 /* Required function calls to register the header fields and subtrees used */
 	proto_register_field_array(proto_subctrl, hf, array_length(hf));
 	proto_register_subtree_array(ett, array_length(ett));
+
+    static ei_register_info ei[] = {
+        { &ei_subctrl_param_invalid_length,
+            { "subctrl.param.expert.invalid_length", PI_MALFORMED,
+                PI_ERROR, "Invalid parameter length", EXPFILL }
+        },
+    };
+    expert_module_t *expert_subctrl = expert_register_protocol(proto_subctrl);
+    expert_register_field_array(expert_subctrl, ei, array_length(ei));
 
     register_dissector("solace.subctrl", dissect_subctrl, proto_subctrl);
 

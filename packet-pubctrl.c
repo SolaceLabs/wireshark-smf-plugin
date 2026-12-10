@@ -30,6 +30,7 @@
 #include <string.h>
 
 #include <epan/packet.h>
+#include <epan/expert.h>
 #include <epan/prefs.h>
 
 /* IF PROTO exposes code to other dissectors, then it must be exported
@@ -58,6 +59,8 @@ static int hf_pubctrl_csmp_vrid_param = -1;
 
 /* Initialize the subtree pointers */
 static int ett_pubctrl = -1;
+
+static expert_field ei_pubctrl_param_invalid_length = EI_INIT;
 
 #define PUBCTRL_UDP_PORT_PARAM 0x1
 #define PUBCTRL_EXPLICIT_ACK_MODE_PARAM 0x2
@@ -149,6 +152,7 @@ add_pubctrl_param(
 static int
 dissect_pubctrl_param(
     tvbuff_t *tvb,
+    packet_info *pinfo,
     int offset,
     proto_tree *tree)
 {
@@ -166,6 +170,12 @@ dissect_pubctrl_param(
     param_type = tvb_get_uint8(tvb, offset) & 0x1f;
     param_len  = tvb_get_uint8(tvb, offset+1);
 
+    // The length includes the type and length bytes
+    if (param_len < 2) {
+        proto_tree_add_expert(tree, pinfo, &ei_pubctrl_param_invalid_length, tvb, offset, 2);
+        return 0;
+    }
+
     add_pubctrl_param(tvb, tree, param_type, offset, param_len);
 
     return param_len;
@@ -174,6 +184,7 @@ dissect_pubctrl_param(
 static void
 dissect_pubctrl_params(
     tvbuff_t *tvb,
+    packet_info *pinfo,
     int param_offset_start,
     int param_offset_end,
     proto_tree *tree)
@@ -182,7 +193,7 @@ dissect_pubctrl_params(
 
     for (offset=param_offset_start; offset<param_offset_end; )
     {
-        int param_len = dissect_pubctrl_param(tvb, offset, tree);
+        int param_len = dissect_pubctrl_param(tvb, pinfo, offset, tree);
         if (0 == param_len) {
             // A param cannot be 0 length. Something went wrong with the dissection. Just exit
             break;
@@ -193,7 +204,7 @@ dissect_pubctrl_params(
 
 /* Code to actually dissect the packets */
 static int
-dissect_pubctrl(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void* data _U_)
+dissect_pubctrl(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void* data _U_)
 {
 
 /* Set up structures needed to add the protocol subtree and manage it */
@@ -301,7 +312,7 @@ dissect_pubctrl(tvbuff_t *tvb, packet_info *pinfo _U_, proto_tree *tree, void* d
 
         /* Dissect parameters */
         header_len = tvb_get_ntohs(tvb, 1) & 0xfff;
-        dissect_pubctrl_params(tvb, 3, 4*header_len, pubctrl_tree);
+        dissect_pubctrl_params(tvb, pinfo, 3, 4*header_len, pubctrl_tree);
 
         /* And that's it! */
 	//}
@@ -391,6 +402,15 @@ proto_register_pubctrl(void)
 /* Required function calls to register the header fields and subtrees used */
 	proto_register_field_array(proto_pubctrl, hf, array_length(hf));
 	proto_register_subtree_array(ett, array_length(ett));
+
+    static ei_register_info ei[] = {
+        { &ei_pubctrl_param_invalid_length,
+            { "pubctrl.param.expert.invalid_length", PI_MALFORMED,
+                PI_ERROR, "Invalid parameter length", EXPFILL }
+        },
+    };
+    expert_module_t *expert_pubctrl = expert_register_protocol(proto_pubctrl);
+    expert_register_field_array(expert_pubctrl, ei, array_length(ei));
 
     register_dissector("solace.pubctrl", dissect_pubctrl, proto_pubctrl);
 
