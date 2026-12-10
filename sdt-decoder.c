@@ -301,12 +301,12 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
                     if (payloadlen == 4)
                     {
                         g_snprintf(buffer, 300, "%s%s%s Length=%d, Payload=%d Value=%f",
-                                   pad_buf, in_map_str, tagtype_name, itemlen, payloadlen, (float)int_payload);
+                                   pad_buf, in_map_str, tagtype_name, itemlen, payloadlen, tvb_get_ntohieee_float(tvb, pos));
                     }
                     else if (payloadlen == 8)
                     {
                         g_snprintf(buffer, 300, "%s%s%s Length=%d, Payload=%d Value=%f",
-                                   pad_buf, in_map_str, tagtype_name, itemlen, payloadlen, (double)int_payload);
+                                   pad_buf, in_map_str, tagtype_name, itemlen, payloadlen, tvb_get_ntohieee_double(tvb, pos));
                     }
                     else
                     {
