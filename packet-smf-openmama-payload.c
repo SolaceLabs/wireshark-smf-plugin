@@ -31,6 +31,7 @@
 
 #include <epan/packet.h>
 #include <epan/prefs.h>
+#include <epan/expert.h>
 #include <epan/exceptions.h>
 //#include <epan/tvbuff_subset.c>
 
@@ -41,6 +42,7 @@ static dissector_handle_t mama_payload_handle;
 
 /* Initialize the protocol and registered fields */
 static int proto_mama_payload = -1;
+static expert_field ei_mama_field_invalid_length = EI_INIT;
 
 static int hf_mama_payload_type = -1;
 static int hf_mama_payload_version = -1;
@@ -583,7 +585,13 @@ dissect_mama_fields(
 
     for (offset=field_offset_start; offset<field_offset_end; )
     {
-        offset += dissect_mama_field(tvb, offset, tree, pinfo);
+        int field_len = dissect_mama_field(tvb, offset, tree, pinfo);
+        if (field_len <= 0) {
+            proto_tree_add_expert(tree, pinfo, &ei_mama_field_invalid_length, tvb, offset,
+                MIN((unsigned)(field_offset_end - offset), tvb_captured_length_remaining(tvb, offset)));
+            break;
+        }
+        offset += field_len;
     }
 }
 
@@ -730,6 +738,12 @@ proto_register_mama_payload(void)
         &ett_mama_payload_field_datetime
     };
 
+    static ei_register_info ei[] = {
+        { &ei_mama_field_invalid_length,
+            { "mama-payload.field.expert.invalid-length", PI_MALFORMED,
+                PI_ERROR, "Invalid field length", EXPFILL }}
+    };
+
     /* Register the protocol name and description */
     proto_mama_payload = proto_register_protocol(
         "OpenMAMA Payload",
@@ -738,6 +752,9 @@ proto_register_mama_payload(void)
     /* Required function calls to register the header fields and subtrees used */
     proto_register_field_array(proto_mama_payload, hf, array_length(hf));
     proto_register_subtree_array(ett, array_length(ett));
+
+    expert_module_t* expert_mama_payload = expert_register_protocol(proto_mama_payload);
+    expert_register_field_array(expert_mama_payload, ei, array_length(ei));
 
     register_dissector("solace.mama-payload", dissect_mama_payload, proto_mama_payload);
 

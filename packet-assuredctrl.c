@@ -222,6 +222,7 @@ static int hf_assuredctrl_redelivery_delay_config_rfu = -1;
 
 // Expert info fields
 static expert_field ei_assuredctrl_smf_expert_transport_window_zero = EI_INIT;
+static expert_field ei_assuredctrl_param_invalid_length = EI_INIT;
 
 /* Global sample preference ("controls" display of numbers) */
 // static bool gPREF_HEX = false;
@@ -1214,9 +1215,11 @@ static void add_assuredCtrl_xaRecoverRequest_item (
     offset += get_32_bit_value(sub_tree, tvb, offset, "MaxNumIDs");
 
     if (flags & 0x01) {
+        scanCursorLen = tvb_get_ntohl(tvb, offset);
         offset += get_32_bit_value(sub_tree, tvb, offset, "ScanCursorLength");
         proto_tree_add_item(sub_tree,
-            hf_assuredctrl_scanCursorData, tvb, offset++, scanCursorLen, false);
+            hf_assuredctrl_scanCursorData, tvb, offset, scanCursorLen, false);
+        offset += scanCursorLen;
     }
 }
 
@@ -2506,8 +2509,10 @@ dissect_assuredctrl_params(
     for (offset=param_offset_start; offset<param_offset_end; )
     {
         int param_len = dissect_assuredctrl_param(tvb, pinfo, offset, tree, str_transactionctrl_msgtype);
-        if (0 == param_len) {
-            // A param cannot be 0 length. Something went wrong with the dissection. Just exit
+        if (param_len <= 0) {
+            // A param cannot be 0 or negative length. Something went wrong with the dissection. Just exit
+            proto_tree_add_expert(tree, pinfo, &ei_assuredctrl_param_invalid_length, tvb, offset,
+                MIN((unsigned)(param_offset_end - offset), tvb_captured_length_remaining(tvb, offset)));
             break;
         }
         offset += param_len;
@@ -3490,6 +3495,11 @@ proto_register_assuredctrl(void)
         { &ei_assuredctrl_smf_expert_transport_window_zero, \
             { "smf.expert.transportzero", PI_SEQUENCE, \
                 PI_WARN, "Transport Window is zero", EXPFILL \
+                }
+        },
+        { &ei_assuredctrl_param_invalid_length,
+            { "assuredctrl.param.expert.invalid_length", PI_MALFORMED,
+                PI_ERROR, "Invalid parameter length", EXPFILL
                 }
         },
         EI_ASSUREDCTRL_SMF_EXPERT_ITEM
