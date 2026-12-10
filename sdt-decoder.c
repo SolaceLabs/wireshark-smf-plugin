@@ -79,59 +79,6 @@ static dissector_handle_t smrp_handle;
 
 int ett_trace_span_message_creation_context = -1;
 
-void get_embedded_smf_info(tvbuff_t* tvb, int offset, int length, int* embedded_smf_info)
-{
-    int pos;        /* position in payload */
-
-    pos = offset;
-
-    while (pos < offset + length) {
-        int tag;        /* Code for current tag */
-        int taglen;     /* How many bytes in length field? */
-        int itemlen;    /* Length of this item */
-        int payloadlen; /* Length of item payload */
-
-        /* Parse the current tag */
-        tag = (tvb_get_uint8(tvb, pos) & 0xFC) >> 2;
-        taglen = (tvb_get_uint8(tvb, pos) & 0x03) + 1;
-        pos++;
-        switch (taglen)
-        {
-        case 1:
-            itemlen = tvb_get_uint8(tvb, pos);
-            break;
-        case 2:
-            itemlen = tvb_get_ntohs(tvb, pos);
-            break;
-        case 3:
-            itemlen = tvb_get_ntoh24(tvb, pos);
-            break;
-        case 4:
-            itemlen = tvb_get_ntohl(tvb, pos);
-            break;
-        }
-
-        payloadlen = itemlen - taglen - 1; /* Just the item payload */
-        pos += taglen; /* pos now points to beginning of payload */
-
-                /* If it's a stream, call recursively to check contents */
-        if (tag == SDT_STREAM)
-        {
-            get_embedded_smf_info(tvb, pos, payloadlen, embedded_smf_info);
-        }
-
-        /* If it is an embedded SMF message, fill array */
-        if (tag == SDT_SMF) {
-            embedded_smf_info[0] = pos;
-            embedded_smf_info[1] = payloadlen;
-        }
-
-        pos += payloadlen;
-    }
-
-
-}
-
 static void get_destination_string(tvbuff_t *tvb, int offset, int length, char *str, int str_len)
 {
     int dest_type;
@@ -205,7 +152,6 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
         uint64_t int_payload = 0;
         tvbuff_t* next_tvb;
         //int payload_offset;
-        int embedded_smf_info[2] = { 0, 0 };
 
         /* in_map_str is a prefix we print on keys and values: "Key/" on map keys, "Val/" on map values, if we're in a map */
         if (is_in_map) {
@@ -391,8 +337,7 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
                     g_snprintf(buffer, 300, "%s%s%s Length=%d, Payload=%d", pad_buf, in_map_str, tagtype_name, itemlen, payloadlen);
                     /* We highlight from 'pos' (beginning of payload) to end of payload */
                     proto_tree_add_string(bm_tree, headerFieldIndex, tvb, pos, payloadlen, buffer);
-                    get_embedded_smf_info(tvb, offset, length, embedded_smf_info);
-                    next_tvb = tvb_new_subset_length_caplen(tvb, embedded_smf_info[0], embedded_smf_info[1], embedded_smf_info[1]);
+                    next_tvb = tvb_new_subset_length_caplen(tvb, pos, payloadlen, payloadlen);
                     call_dissect_smf_common(next_tvb, pinfo, bm_tree, -1);
                     break;
                 default:
