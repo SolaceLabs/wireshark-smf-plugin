@@ -2750,7 +2750,7 @@ proto_register_assuredctrl(void)
             "", HFILL }
         },
         { &hf_assuredctrl_param_len,
-            { "Parameter len",           "assuredctrl.param_type",
+            { "Parameter len",           "assuredctrl.param_len",
             FT_UINT32, BASE_DEC, NULL, 0x0,
             "", HFILL }
         },

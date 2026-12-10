@@ -130,7 +130,7 @@ static int hf_clientctrl_rtr_capabilities_param_supported_xactrl_version_string 
 static int hf_clientctrl_client_capabilities_param_num_bool = -1;
 //static int hf_clientctrl_client_capabilities_param_non_bool = -1;
 static int hf_clientctrl_client_capabilities_param_bool_unbind_ack = -1;
-static int hf_clientctrl_client_capabilities_param_bool_bind_ack_errorId = -1;
+static int hf_clientctrl_client_capabilities_param_bool_bind_ack_endpoint_error_id = -1;
 static int hf_clientctrl_client_capabilities_param_bool_pq = -1;
 static int hf_clientctrl_client_capabilities_param_bool_rd_lt = -1;
 
@@ -244,7 +244,7 @@ void clientctrl_dissect_client_capabilities_param(
 
     proto_tree_add_item(cap_tree, hf_clientctrl_client_capabilities_param_num_bool, tvb, offset, 1, false);
     proto_tree_add_item(cap_tree, hf_clientctrl_client_capabilities_param_bool_unbind_ack, tvb, offset + 1, 1, false);
-    proto_tree_add_item(cap_tree, hf_clientctrl_client_capabilities_param_bool_bind_ack_errorId, tvb, offset + 1, 1, false);
+    proto_tree_add_item(cap_tree, hf_clientctrl_client_capabilities_param_bool_bind_ack_endpoint_error_id, tvb, offset + 1, 1, false);
     proto_tree_add_item(cap_tree, hf_clientctrl_client_capabilities_param_bool_pq, tvb, offset + 1, 1, false);
     proto_tree_add_item(cap_tree, hf_clientctrl_client_capabilities_param_bool_rd_lt, tvb, offset + 1, 1, false);
 }
@@ -1029,8 +1029,8 @@ proto_register_clientctrl(void)
                     FT_BOOLEAN, 8, NULL, 0x80,
                     "", HFILL}
                 },
-                { &hf_clientctrl_client_capabilities_param_bool_bind_ack_errorId,
-                    { "Bind Ack Endpoint Error Id",    "clientctrl.client_capabilities.bool_unbind_ack",
+                { &hf_clientctrl_client_capabilities_param_bool_bind_ack_endpoint_error_id,
+                    { "Bind Ack Endpoint Error Id",    "clientctrl.client_capabilities.bool_bind_ack_endpoint_error_id",
                     FT_BOOLEAN, 8, NULL, 0x40,
                     "", HFILL}
                 },
