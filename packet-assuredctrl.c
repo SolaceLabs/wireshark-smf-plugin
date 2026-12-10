@@ -25,6 +25,7 @@
 
 #include "config.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2383,7 +2384,7 @@ add_assuredctrl_param(
                 else if (tvb_get_uint8(tvb, offset) == 2) {
                     proto_tree_add_string_format(
                         start_replay_tree, hf_assuredctrl_start_replay_location_rgmid_string, tvb, offset + 1, 8, NULL,
-                        "Start Replay Location: Replay Messages after: rmid1:%05x-%011lx-%08x-%08x",
+                        "Start Replay Location: Replay Messages after: rmid1:%05x-%011" PRIx64 "-%08x-%08x",
                         (tvb_get_ntohl(tvb, offset + 1) >> 12), // remove lowest 12 bits of first 32 bytes to get 20 bit value)
                         (tvb_get_ntoh64(tvb, offset + 1) & 0xFFFFFFFFFFF), // only show last 11 nybbles ( 44 bits)
                         (tvb_get_ntohl(tvb, offset + 9)),        // third field, 32 bytes at offset 9)
