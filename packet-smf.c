@@ -2851,6 +2851,11 @@ void proto_register_smf(void)
         { &ei_trace_span_invalid_length,
             { "smf.trace.expert.invalid_length", PI_PROTOCOL,
                 PI_WARN, "Invalid Length for trace span", EXPFILL
+                }},
+
+        { &ei_sdt_item_invalid_length,
+            { "smf.sdt.expert.invalid_length", PI_MALFORMED,
+                PI_ERROR, "Invalid SDT item length", EXPFILL
                 }}
     };
 

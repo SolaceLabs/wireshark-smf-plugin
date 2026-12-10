@@ -31,6 +31,7 @@
 
 #include <epan/packet.h>
 #include <epan/prefs.h>
+#include <epan/expert.h>
 #include <epan/wmem_scopes.h>
 #include "packet-smf.h"
 
@@ -51,6 +52,8 @@ static int hf_clientctrl_version = -1;
 static int hf_clientctrl_msg_type = -1;
 static int hf_clientctrl_msg_len = -1;
 static int hf_clientctrl_payload = -1;
+
+static expert_field ei_clientctrl_rtr_capabilities_invalid_length = EI_INIT;
 
 /* Parameters */
 static int hf_clientctrl_unknown_param = -1;
@@ -279,6 +282,7 @@ add_clientctrl_rtr_cap_extended_param(
 void
 clientctrl_dissect_rtr_capabilities_param(
     tvbuff_t *tvb,
+    packet_info *pinfo,
     proto_tree *tree,
     int offset,
     int size,
@@ -361,6 +365,7 @@ clientctrl_dissect_rtr_capabilities_param(
             non_bool_cap_type = tvb_get_uint8(tvb, non_bool_cap_offset);
             non_bool_cap_length = tvb_get_ntohl(tvb, non_bool_cap_offset + 1);
             if (non_bool_cap_length < 5) {
+                proto_tree_add_expert(cap_tree, pinfo, &ei_clientctrl_rtr_capabilities_invalid_length, tvb, non_bool_cap_offset + 1, 4);
                 break;
             }
             add_clientctrl_rtr_cap_extended_param(cap_tree, non_bool_cap_type, tvb, non_bool_cap_offset + 5);
@@ -374,6 +379,7 @@ clientctrl_dissect_rtr_capabilities_param(
             non_bool_cap_type = tvb_get_uint8(tvb, non_bool_cap_offset);
             non_bool_cap_length = tvb_get_ntohl(tvb, non_bool_cap_offset + 1);
             if (non_bool_cap_length < 5) {
+                proto_tree_add_expert(cap_tree, pinfo, &ei_clientctrl_rtr_capabilities_invalid_length, tvb, non_bool_cap_offset + 1, 4);
                 break;
             }
             proto_tree_add_item(cap_tree, rtrcaps[non_bool_cap_type], tvb, non_bool_cap_offset + 5, non_bool_cap_length - 5, false);
@@ -453,10 +459,10 @@ add_clientctrl_param(
 		break;
 
     	case CLIENTCTRL_RTR_CAPABILITIES_PARAM:
-        	clientctrl_dissect_rtr_capabilities_param(tvb, tree, offset, size, false);
+        	clientctrl_dissect_rtr_capabilities_param(tvb, pinfo, tree, offset, size, false);
         	break;
         case CLIENTCTRL_RTR_CAPABILITIES_EXTENDED_PARAM:
-        	clientctrl_dissect_rtr_capabilities_param(tvb, tree, offset, size, true);
+        	clientctrl_dissect_rtr_capabilities_param(tvb, pinfo, tree, offset, size, true);
         	break;
 
 	case CLIENTCTRL_DELIVERTOONEPRIORITY_PARAM:
@@ -1080,6 +1086,12 @@ proto_register_clientctrl(void)
                 &ett_clientctrl_client_capabilities_param
 	};
 
+	static ei_register_info ei[] = {
+		{ &ei_clientctrl_rtr_capabilities_invalid_length,
+		    { "clientctrl.rtr_capabilities.expert.invalid_length", PI_MALFORMED,
+		        PI_ERROR, "Invalid router capability length", EXPFILL }}
+	};
+
 /* Register the protocol name and description */
 	proto_clientctrl = proto_register_protocol("ClientCtrl",
 	    "ClientCtrl", "clientctrl");
@@ -1087,6 +1099,9 @@ proto_register_clientctrl(void)
 /* Required function calls to register the header fields and subtrees used */
 	proto_register_field_array(proto_clientctrl, hf, array_length(hf));
 	proto_register_subtree_array(ett, array_length(ett));
+
+	expert_module_t* expert_clientctrl = expert_register_protocol(proto_clientctrl);
+	expert_register_field_array(expert_clientctrl, ei, array_length(ei));
 
     register_dissector("solace.clientctrl", dissect_clientctrl, proto_clientctrl);
 

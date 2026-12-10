@@ -34,6 +34,7 @@
 #include <epan/wmem_scopes.h>
 #include <epan/tvbuff.h>
 #include <epan/column-info.h>
+#include <epan/expert.h>
 #include <wsutil/sign_ext.h>
 
 #include "packet-smf.h"
@@ -78,6 +79,7 @@ static dissector_handle_t xml_handle;
 static dissector_handle_t smrp_handle;
 
 int ett_trace_span_message_creation_context = -1;
+expert_field ei_sdt_item_invalid_length = EI_INIT;
 
 void get_embedded_smf_info(tvbuff_t* tvb, int offset, int length, int* embedded_smf_info)
 {
@@ -246,6 +248,7 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
         }
         payloadlen = itemlen - taglen - 1; /* Just the item payload */
         if (payloadlen < 0 || payloadlen > offset + length - pos - taglen) {
+            proto_tree_add_expert(bm_tree, pinfo, &ei_sdt_item_invalid_length, tvb, pos, taglen);
             break;
         }
         pos += taglen; /* pos now points to beginning of payload */
@@ -386,6 +389,10 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
                     }
                     break;
                 case SDT_DESTINATION:
+                    if (payloadlen < 1) {
+                        proto_tree_add_expert(bm_tree, pinfo, &ei_sdt_item_invalid_length, tvb, pos - taglen, taglen);
+                        break;
+                    }
                     dest_payload = (char*)malloc(payloadlen+10);
                     get_destination_string(tvb, pos, payloadlen, dest_payload, payloadlen+10);
                     g_snprintf(buffer, 300, "%s%s%s %s Length=%d, Payload=%d", pad_buf, in_map_str, tagtype_name, dest_payload, itemlen, payloadlen);
