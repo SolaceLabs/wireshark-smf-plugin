@@ -18,7 +18,6 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-
 #ifndef SMF_ANALYSIS_H_
 #define SMF_ANALYSIS_H_
 

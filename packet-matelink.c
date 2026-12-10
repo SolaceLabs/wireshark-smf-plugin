@@ -23,10 +23,10 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-#include "config.h"
 #include <epan/packet.h>
 #include <epan/tvbuff.h>
 #include <epan/dissectors/packet-tcp.h>
+
 /*
 The matelink structure is based on
 https://sol-repo.solace.com/viewvc/vrs32/trunk/solcbr/dataplane/sw/assuredDelivery/common/include/adCmnSoftMateLink.hpp

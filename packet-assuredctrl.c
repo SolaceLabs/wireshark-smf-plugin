@@ -23,24 +23,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-#include "config.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <time.h>
 
 #include <epan/packet.h>
 #include <epan/prefs.h>
-
 #include <epan/wmem_scopes.h>
 
-#include "packet-smf.h"
 #include "smf-analysis.h"
-
-/* IF PROTO exposes code to other dissectors, then it must be exported
-   in a header file. If not, a header file is not needed at all. */
-/* #include "packet-assuredctrl.h" */
 
 /* Forward declaration we need below */
 void proto_reg_handoff_assuredctrl(void);
@@ -867,16 +857,14 @@ static void add_assuredCtrl_openXaSessionRequest_item (
 {
     proto_tree* sub_tree;
     proto_item* item;
-    int len;
 
     item = proto_tree_add_item(tree,
         hf_assuredctrl_xamsg_type_openXaSessionRequest, tvb, offset, size, false);
 
     sub_tree = proto_item_add_subtree(item, ett_XA_msg_openXaSessionRequest_list);
     offset++;
-    proto_tree_add_item_ret_length(sub_tree,
-        hf_assuredctrl_xaversion_param, tvb, offset, 1, false, &len);
-        offset += len;
+    proto_tree_add_item(sub_tree,
+        hf_assuredctrl_xaversion_param, tvb, offset, 1, false);
 }
 
 static void add_assuredCtrl_openXaSessionResponse_item (
@@ -887,18 +875,16 @@ static void add_assuredCtrl_openXaSessionResponse_item (
 {
     proto_tree* sub_tree;
     proto_item* item;
-    int len;
-
 
     item = proto_tree_add_item(tree,
         hf_assuredctrl_xamsg_type_openXaSessionResponse, tvb, offset, size, false);
 
     sub_tree = proto_item_add_subtree(item, ett_XA_msg_openXaSessionResponse_list);
     offset++;
-    proto_tree_add_item_ret_length(sub_tree,
-        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false, &len);
-        offset += len;
-    offset += add_assuredCtrl_xaSessionName_item(sub_tree, tvb, offset);
+    proto_tree_add_item(sub_tree,
+        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false);
+    offset += 4;
+    add_assuredCtrl_xaSessionName_item(sub_tree, tvb, offset);
 }
 
 static void add_assuredCtrl_resumeXaSessionRequest_item (
@@ -909,18 +895,17 @@ static void add_assuredCtrl_resumeXaSessionRequest_item (
 {
     proto_tree* sub_tree;
     proto_item* item;
-    int len;
 
     item = proto_tree_add_item(tree,
          hf_assuredctrl_xamsg_type_resumeXaSessionRequest, tvb, offset, size, false);
 
     sub_tree = proto_item_add_subtree(item, ett_XA_msg_resumeXaSessionRequest_list);
     offset++;
-    proto_tree_add_item_ret_length(sub_tree,
-        hf_assuredctrl_xaversion_param, tvb, offset, 1, false, &len);
-        offset += len;
+    proto_tree_add_item(sub_tree,
+        hf_assuredctrl_xaversion_param, tvb, offset, 1, false);
+    offset += 1;
 
-    offset += add_assuredCtrl_xaSessionName_item(sub_tree, tvb, offset);
+    add_assuredCtrl_xaSessionName_item(sub_tree, tvb, offset);
 }
 
 static void add_assuredCtrl_resumeXaSessionResponse_item (
@@ -931,7 +916,6 @@ static void add_assuredCtrl_resumeXaSessionResponse_item (
 {
     proto_tree* sub_tree;
     proto_item* item;
-    int len;
 
     item = proto_tree_add_item(tree,
         hf_assuredctrl_xamsg_type_resumeXaSessionResponse, tvb, offset, size, false);
@@ -939,9 +923,8 @@ static void add_assuredCtrl_resumeXaSessionResponse_item (
     sub_tree = proto_item_add_subtree(item, ett_XA_msg_resumeXaSessionResponse_list);
     offset++;
 
-    proto_tree_add_item_ret_length(sub_tree,
-        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false, &len);
-        offset += len;
+    proto_tree_add_item(sub_tree,
+        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false);
 }
 
 static void add_assuredCtrl_closeXaSessionRequest_item (
@@ -1093,7 +1076,6 @@ static void add_assuredCtrl_xaPrepareRequest_item (
 {
     proto_tree* sub_tree;
     proto_item* item;
-    int len;
 
     item = proto_tree_add_item(tree,
         hf_assuredctrl_xamsg_type_xaPrepareRequest, tvb, offset, size, false);
@@ -1103,9 +1085,9 @@ static void add_assuredCtrl_xaPrepareRequest_item (
 
     /* no flags*/
     offset++;
-    proto_tree_add_item_ret_length(sub_tree,
-        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false, &len);
-        offset += len;
+    proto_tree_add_item(sub_tree,
+        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false);
+    offset += 4;
 
     offset += add_assuredCtrl_Xid_item(sub_tree, pinfo, tvb, offset);
 }
@@ -1119,7 +1101,6 @@ static void add_assuredCtrl_xaCommitRequest_item (
 {
     proto_tree* sub_tree;
     proto_item* item;
-    int len;
 
     item = proto_tree_add_item(tree,
         hf_assuredctrl_xamsg_type_xaCommitRequest, tvb, offset, size, false);
@@ -1129,9 +1110,9 @@ static void add_assuredCtrl_xaCommitRequest_item (
 
     proto_tree_add_item(sub_tree,
         hf_assuredctrl_xaCommitRequestFlags_byte, tvb, offset++, 1, false);
-    proto_tree_add_item_ret_length(sub_tree,
-        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false, &len);
-        offset += len;
+    proto_tree_add_item(sub_tree,
+        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false);
+    offset += 4;
 
     offset += add_assuredCtrl_Xid_item(sub_tree, pinfo, tvb, offset);
 }
@@ -1145,7 +1126,6 @@ static void add_assuredCtrl_xaRollbackRequest_item (
 {
     proto_tree* sub_tree;
     proto_item* item;
-    int len;
 
     item = proto_tree_add_item(tree,
         hf_assuredctrl_xamsg_type_xaRollbackRequest, tvb, offset, size, false);
@@ -1155,9 +1135,9 @@ static void add_assuredCtrl_xaRollbackRequest_item (
 
     /* no flags*/
     offset++;
-    proto_tree_add_item_ret_length(sub_tree,
-        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false, &len);
-        offset += len;
+    proto_tree_add_item(sub_tree,
+        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false);
+    offset += 4;
 
     offset += add_assuredCtrl_Xid_item(sub_tree, pinfo, tvb, offset);
 }
@@ -1171,7 +1151,6 @@ static void add_assuredCtrl_xaForgetRequest_item (
 {
     proto_tree* sub_tree;
     proto_item* item;
-    int len;
 
     item = proto_tree_add_item(tree,
         hf_assuredctrl_xamsg_type_xaForgetRequest, tvb, offset, size, false);
@@ -1181,9 +1160,9 @@ static void add_assuredCtrl_xaForgetRequest_item (
 
     /* no flags*/
     offset++;
-    proto_tree_add_item_ret_length(sub_tree,
-        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false, &len);
-        offset += len;
+    proto_tree_add_item(sub_tree,
+        hf_assuredctrl_transactedsessionid_param, tvb, offset, 4, false);
+    offset += 4;
 
     offset += add_assuredCtrl_Xid_item(sub_tree, pinfo, tvb, offset);
 }

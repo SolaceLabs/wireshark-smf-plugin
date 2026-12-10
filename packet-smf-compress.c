@@ -23,7 +23,6 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-#include "config.h"
 #include <epan/packet.h>
 #include <epan/conversation.h>
 #include <epan/proto_data.h>
@@ -47,13 +46,13 @@ static dissector_handle_t smf_tcp_compressed_handle;
 
 static expert_field ei_decompression_error = EI_INIT;
 
-typedef struct _smf_uncompressed_buf_t {
+typedef struct {
     guchar *buf;
     unsigned int len;
     char *errorMsg;
 } smf_uncompressed_buf_t;
 
-typedef struct _smf_compressed_stream_t {
+typedef struct {
     z_stream stream; // Compression stream
     int desegment_offset; // Lower level desegment offset of the uncompressed buffer
     int desegment_len;    // The next PDU size
@@ -61,7 +60,7 @@ typedef struct _smf_compressed_stream_t {
 } smf_compressed_stream_t;
 
 /* This holds state information for a SMF compressed conversation */
-typedef struct _smf_compressed_conv_t {
+typedef struct {
 	/* These two structs are managed based on comparing the source
 	 * and destination addresses and, if they're equal, comparing
 	 * the source and destination ports.
@@ -82,7 +81,7 @@ typedef struct _smf_compressed_conv_t {
 static voidpf stream_alloc(void * opaque, uInt num, uInt size)
 {
     (void)opaque; // avoid compiler warning
-    return wmem_alloc0(wmem_file_scope(), num*size);
+    return wmem_alloc0(wmem_file_scope(), (size_t)num * size);
 }
 
 static void stream_free(void * opaque, voidpf stream_address)
@@ -105,7 +104,7 @@ static void init_stream(smf_compressed_stream_t *compressed_stream_p)
     // The dictionary helps with patial packet captures when the capture does not start from the beginning
     char *dictionary = (char *)malloc(32767);
     memset(dictionary, dictionary_init, 32767);
-    z_rc = inflateSetDictionary(stream_p, dictionary, 32767);
+    z_rc = inflateSetDictionary(stream_p, (const Bytef *)dictionary, 32767);
     if (z_rc != Z_OK) {
         g_print("inflateSetDictionary error: %d\n", z_rc);
     }

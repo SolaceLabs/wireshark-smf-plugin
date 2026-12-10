@@ -26,12 +26,9 @@
 // NOTE:  See the README.developer file for instructions on modifying the
 // dissector code.
 
-#include "config.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
 
 #include <epan/packet.h>
 #include <epan/tvbuff.h>
@@ -56,12 +53,6 @@
 #include <epan/uat.h>
 #include <stdbool.h>
 #include <epan/uat-int.h>
-//#include <epan/uat_load.l>
-
-/*
-IF PROTO exposes code to other dissectors, then it must be exported
- in a header file. If not, a header file is not needed at all. */
-/* #include "packet-smf.h" */
 
 /* Forward declaration we need below */
 void proto_reg_handoff_smf(void);
@@ -360,13 +351,13 @@ static const value_string uhnames[] =
 #define CSV_WRITE_LONG_VALUE(condition, eol, fileName, tvb, offset) \
     if (condition) {\
         FILE* output = fopen(fileName, "a+");\
-        fprintf(output, "%d%s", tvb_get_ntohl(tvb, offset), eol? "\n":",");\
+        fprintf(output, "%d%s", tvb_get_ntohl(tvb, offset), (eol)? "\n":",");\
         fclose(output);\
     }
 #define CSV_WRITE_SHORT_VALUE(condition, eol, fileName, tvb, offset) \
     if (condition) {\
         FILE* output = fopen(fileName, "a+");\
-        fprintf(output, "%d%s", tvb_get_ntohs(tvb, offset), eol? "\n":",");\
+        fprintf(output, "%d%s", tvb_get_ntohs(tvb, offset), (eol)? "\n":",");\
         fclose(output);\
     }
 
@@ -508,11 +499,11 @@ struct bd_reas_info_t
     int curLength;
 };
 
-typedef enum _smf_attachment_type {
-    _smf_attachment_type_none = 0,
-    _smf_attachment_type_sdt,
-    _smf_attachment_type_openmama_payload,
-} _smf_attachment_type_t;
+typedef enum {
+    smf_attachment_type_none = 0,
+    smf_attachment_type_sdt,
+    smf_attachment_type_openmama_payload,
+} smf_attachment_type_t;
 
 static struct bd_reas_info_t bdReasInfo[MAX_BD_CHANNEL + 1];
 
@@ -875,7 +866,7 @@ static void smf_proto_add_base64_string(proto_tree *tree, packet_info *pinfo, in
 {
     char* str;
 
-    str = tvb_get_string_enc(NULL, tvb, offset, size, ENC_ASCII);
+    str = (char *)tvb_get_string_enc(NULL, tvb, offset, size, ENC_ASCII);
     if (size > 1) {
         if (strlen(str) > 1) {
             gsize len = size; // This is for type conversion, g_base64_decode_inplace wants gsize for len
@@ -913,7 +904,7 @@ static void smf_proto_add_response_item(proto_tree *tree, packet_info *pinfo, tv
 
     /* Get the response code and string */
     code = tvb_get_ntohl(tvb, offset);
-    str = tvb_get_string_enc(NULL, tvb, offset + 4, size - 4, ENC_ASCII);
+    str = (char *)tvb_get_string_enc(NULL, tvb, offset + 4, size - 4, ENC_ASCII);
 
     /* Format it like "200 OK" */
     buffer = (char*)wmem_alloc(pinfo->pool, 300);
@@ -1335,7 +1326,7 @@ static void add_smf_param(tvbuff_t * tvb, packet_info* pinfo, proto_tree * tree,
             proto_item_set_hidden(item);
             break;
         case STANDARD_PARAM_TOPIC_NAME:
-            topic_name = tvb_get_string_enc(NULL, tvb, offset, size, ENC_ASCII);
+            topic_name = (char *)tvb_get_string_enc(NULL, tvb, offset, size, ENC_ASCII);
             proto_tree_add_item(tree, hf_smf_topic_name_param, tvb, offset,
                 size, false);
             break;
@@ -1868,7 +1859,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
             /* Binary attachment */
             if (param_info.binary_payload_length > 0)
             {
-                _smf_attachment_type_t attachment_type = _smf_attachment_type_none;
+                smf_attachment_type_t attachment_type = smf_attachment_type_none;
 
                 /* Only check for perf tool if the payload length is long enough for perf tool to exist. In certain cases, usually testing, a payload that is less than four
                  * bytes will be sent. In those cases, the call to ntohl() below causes a malformed packet because there are fewer than four bytes to pull.
@@ -1898,7 +1889,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
                         type == 0x1f    //Decode as SDT if an SDT string is contained
                         )
                         && length == (uint64_t)param_info.binary_payload_length) {
-                        attachment_type = _smf_attachment_type_sdt;
+                        attachment_type = smf_attachment_type_sdt;
                     }
                     else if ((type == 0x31) && (param_info.binary_payload_length > 7)) { /* 0x31 = Solace openMAMA payload*/
                         type = tvb_get_uint8(tvb,
@@ -1908,7 +1899,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
 
 
                         if ((type == 0x2F) && (length + 2 == (uint64_t)param_info.binary_payload_length)) { /* Stream of fields starts with 0x2F */
-                            attachment_type = _smf_attachment_type_openmama_payload;
+                            attachment_type = smf_attachment_type_openmama_payload;
                         }
                     }
                 }
@@ -1940,7 +1931,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
 
                 if (!subdissectorSuccess) {
                     switch (attachment_type) {
-                    case _smf_attachment_type_sdt:
+                    case smf_attachment_type_sdt:
                     {
                         /* Check if attach_item has already been created for perf tool data */
                         if (attach_tree == NULL)
@@ -1961,7 +1952,7 @@ static int dissect_smf_common(tvbuff_t* tvb, packet_info* pinfo, proto_tree* tre
 
                         break;
                     }
-                    case _smf_attachment_type_openmama_payload:
+                    case smf_attachment_type_openmama_payload:
                     {
                         /* openMAMA payload */
                         next_tvb = tvb_new_subset_length(tvb,
@@ -2887,7 +2878,7 @@ void proto_register_smf(void)
         sizeof(smf_subdissection_uat_entry_t),
         "smf_subdissection",
         true,
-        &smf_subdissection_uat_entries,
+        (void *)&smf_subdissection_uat_entries,
         &num_smf_subdissection_uat_entries,
         UAT_AFFECTS_DISSECTION,
         NULL,

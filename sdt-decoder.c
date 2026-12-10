@@ -23,9 +23,6 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-#include "config.h"
-
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -37,6 +34,7 @@
 #include <wsutil/sign_ext.h>
 
 #include "packet-smf.h"
+
 /* SDT Types */
 #define SDT_NULL        0x00
 #define SDT_BOOLEAN     0x01
@@ -74,7 +72,6 @@ static const char *str_mapnone = "";
 static char *strtopic = "Topic";
 static char *strqueue = "Queue";
 
-static dissector_handle_t xml_handle;
 static dissector_handle_t smrp_handle;
 
 int ett_trace_span_message_creation_context = -1;
@@ -139,7 +136,7 @@ static void get_destination_string(tvbuff_t *tvb, int offset, int length, char *
     char *strdest_type;
 
     dest_type = tvb_get_uint8(tvb, offset);
-    dest_name = tvb_get_string_enc(NULL, tvb, offset+1, length-1, ENC_ASCII);
+    dest_name = (char *)tvb_get_string_enc(NULL, tvb, offset+1, length-1, ENC_ASCII);
 
     switch(dest_type) {
         case 0:
@@ -358,7 +355,7 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
                     proto_tree_add_string(bm_tree, headerFieldIndex, tvb, pos, payloadlen, buffer);
                     break;
                 case SDT_STRING:
-                    string_payload = tvb_get_string_enc(NULL, tvb, pos, payloadlen, ENC_ASCII);
+                    string_payload = (char *)tvb_get_string_enc(NULL, tvb, pos, payloadlen, ENC_ASCII);
                     g_snprintf(buffer, 300, "%s%s%s \"%s\" Length=%d, Payload=%d", pad_buf, in_map_str, tagtype_name, string_payload, itemlen, payloadlen);
                     /* We highlight from 'pos' (beginning of payload) to end of payload */
                     proto_tree_add_string(bm_tree, headerFieldIndex, tvb, pos, payloadlen, buffer);
@@ -430,6 +427,5 @@ add_sdt_block(proto_tree *bm_tree, packet_info* pinfo, int headerFieldIndex, tvb
 
 void sdt_decoder_init(void)
 {
-    xml_handle = find_dissector("xml");
     smrp_handle = find_dissector("solace.smrp");
 }
