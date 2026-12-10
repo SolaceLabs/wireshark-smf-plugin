@@ -54,6 +54,7 @@ static int hf_clientctrl_msg_len = -1;
 static int hf_clientctrl_payload = -1;
 
 static expert_field ei_clientctrl_rtr_capabilities_invalid_length = EI_INIT;
+static expert_field ei_clientctrl_rtr_capabilities_unknown_type = EI_INIT;
 
 /* Parameters */
 static int hf_clientctrl_unknown_param = -1;
@@ -368,7 +369,14 @@ clientctrl_dissect_rtr_capabilities_param(
                 proto_tree_add_expert(cap_tree, pinfo, &ei_clientctrl_rtr_capabilities_invalid_length, tvb, non_bool_cap_offset + 1, 4);
                 break;
             }
-            add_clientctrl_rtr_cap_extended_param(cap_tree, non_bool_cap_type, tvb, non_bool_cap_offset + 5);
+            if (non_bool_cap_type < CLIENTCTRL_RTR_CAPABILITIES_PARAM_SUPPORTED_ADCTRL_VERSIONS ||
+                non_bool_cap_type > LAST_RTR_CAP_EXT_PARAM) {
+                proto_tree_add_expert(cap_tree, pinfo, &ei_clientctrl_rtr_capabilities_unknown_type, tvb, non_bool_cap_offset,
+                    MIN((unsigned)non_bool_cap_length, tvb_captured_length_remaining(tvb, non_bool_cap_offset)));
+            }
+            else {
+                add_clientctrl_rtr_cap_extended_param(cap_tree, non_bool_cap_type, tvb, non_bool_cap_offset + 5);
+            }
             non_bool_cap_offset += non_bool_cap_length;
         }
     }
@@ -382,7 +390,13 @@ clientctrl_dissect_rtr_capabilities_param(
                 proto_tree_add_expert(cap_tree, pinfo, &ei_clientctrl_rtr_capabilities_invalid_length, tvb, non_bool_cap_offset + 1, 4);
                 break;
             }
-            proto_tree_add_item(cap_tree, rtrcaps[non_bool_cap_type], tvb, non_bool_cap_offset + 5, non_bool_cap_length - 5, false);
+            if (non_bool_cap_type > LAST_RTR_CAP_PARAM) {
+                proto_tree_add_expert(cap_tree, pinfo, &ei_clientctrl_rtr_capabilities_unknown_type, tvb, non_bool_cap_offset,
+                    MIN((unsigned)non_bool_cap_length, tvb_captured_length_remaining(tvb, non_bool_cap_offset)));
+            }
+            else {
+                proto_tree_add_item(cap_tree, rtrcaps[non_bool_cap_type], tvb, non_bool_cap_offset + 5, non_bool_cap_length - 5, false);
+            }
             non_bool_cap_offset += non_bool_cap_length;
         }
     }
@@ -1089,7 +1103,10 @@ proto_register_clientctrl(void)
 	static ei_register_info ei[] = {
 		{ &ei_clientctrl_rtr_capabilities_invalid_length,
 		    { "clientctrl.rtr_capabilities.expert.invalid_length", PI_MALFORMED,
-		        PI_ERROR, "Invalid router capability length", EXPFILL }}
+		        PI_ERROR, "Invalid router capability length", EXPFILL }},
+		{ &ei_clientctrl_rtr_capabilities_unknown_type,
+		    { "clientctrl.rtr_capabilities.expert.unknown_type", PI_UNDECODED,
+		        PI_WARN, "Unknown router capability", EXPFILL }}
 	};
 
 /* Register the protocol name and description */
