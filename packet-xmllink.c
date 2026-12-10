@@ -30,6 +30,7 @@
 #include <string.h>
 
 #include <epan/packet.h>
+#include <epan/expert.h>
 #include <epan/prefs.h>
 
 /* IF PROTO exposes code to other dissectors, then it must be exported
@@ -58,6 +59,8 @@ static int hf_xmllink_routing_control_address_port_param = -1;
 
 /* Initialize the subtree pointers */
 static int ett_xmllink = -1;
+
+static expert_field ei_xmllink_param_invalid_length = EI_INIT;
 
 /* Conn priority to string */
 static const value_string connprionames[] = {
@@ -167,12 +170,13 @@ dissect_xmllink_param(
     param_type = tvb_get_uint8(tvb, offset) & 0x1f;
     param_len  = tvb_get_uint8(tvb, offset+1);
 
-    add_xmllink_param(tvb, tree, param_type, offset, param_len);
-
-    if (0 == param_len) {
-        g_print("Incorrect xmllink param len of size 0. In packet %d, offset %d.\n", pinfo->fd->num, offset);
-        param_len = 1;
+    // The length includes the type and length bytes
+    if (param_len < 2) {
+        proto_tree_add_expert(tree, pinfo, &ei_xmllink_param_invalid_length, tvb, offset, 2);
+        return 0;
     }
+
+    add_xmllink_param(tvb, tree, param_type, offset, param_len);
 
     return param_len;
 }
@@ -397,6 +401,15 @@ proto_register_xmllink(void)
 /* Required function calls to register the header fields and subtrees used */
 	proto_register_field_array(proto_xmllink, hf, array_length(hf));
 	proto_register_subtree_array(ett, array_length(ett));
+
+    static ei_register_info ei[] = {
+        { &ei_xmllink_param_invalid_length,
+            { "xmllink.param.expert.invalid_length", PI_MALFORMED,
+                PI_ERROR, "Invalid parameter length", EXPFILL }
+        },
+    };
+    expert_module_t *expert_xmllink = expert_register_protocol(proto_xmllink);
+    expert_register_field_array(expert_xmllink, ei, array_length(ei));
 
     register_dissector("solace.xmllink", dissect_xmllink, proto_xmllink);
 
