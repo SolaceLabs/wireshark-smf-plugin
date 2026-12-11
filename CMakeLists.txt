@@ -71,7 +71,6 @@ set(DISSECTOR_SRC
     packet-xmllink.c
     sdt-decoder.c
     smf-analysis.c
-    perftool-decoder.c
 )
 set(PLUGIN_FILES
     plugin.c
