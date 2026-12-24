@@ -7,7 +7,7 @@ This project is a plugin for wireshark that will dissect Solace SMF protocol.
 
 ## Getting Started Quickly
 
-**Note: Wireshark SMF Plugin is currently supported on Wireshark 4.0.x, 4.2.x, 4.4.x, and 4.6.x**
+**Note: The current version of the SMF plugin targets Wireshark 5.0.x. For older Wireshark versions, use the release with the matching MAJOR.MINOR.**
 
 1. Install [Wireshark](https://www.wireshark.org/download.html).
 2. Download the corresponding zip file for your platform (Click on "Releases" and in the releases page, click on "Assets" to see the downloadable contents).
@@ -16,26 +16,26 @@ This project is a plugin for wireshark that will dissect Solace SMF protocol.
 ### Windows Plugin Folder
 Personal Plugin Folder (version specific, use the wireshark major.minor):
 
-`%APPDATA%\Wireshark\plugins\4.6\epan`
+`%APPDATA%\Wireshark\plugins\5.0\epan`
 
 Global Plugin Folder (version specific, use the wireshark major.minor):
 
-`C:\Program Files\Wireshark\plugins\4.6\epan`
+`C:\Program Files\Wireshark\plugins\5.0\epan`
 
 ### Linux Plugin Folder
 Personal Plugin Folder:
 
-`~/.local/lib/wireshark/plugins/4.6/epan`
+`~/.local/lib/wireshark/plugins/5.0/epan`
 
 ### macOS Plugin Folder
 Personal Plugin Directory:
 
-`~/.local/lib/wireshark/plugins/4-6/epan`
+`~/.local/lib/wireshark/plugins/5-0/epan`
 
 > [!IMPORTANT]
 > If you get an error message saying `library load disallowed by system policy` when launching wireshark, you must run this command to allow the plugin to load:
 > ```sh
-> sudo xattr -d com.apple.quarantine ~/.local/lib/wireshark/plugins/4-6/epan/smf.so
+> sudo xattr -d com.apple.quarantine ~/.local/lib/wireshark/plugins/5-0/epan/smf.so
 > ```
 
 See [Wireshark Documentation on Plugin Folders](https://www.wireshark.org/docs/wsug_html_chunked/ChPluginFolders.html) for more information on installing plugins.
